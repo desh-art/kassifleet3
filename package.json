@@ -1,0 +1,11 @@
+{
+  "name": "kassifleet",
+  "private": true,
+  "description": "Kassi Fleet portals and delivery API",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js"
+  }
+}

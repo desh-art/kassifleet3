@@ -164,7 +164,7 @@
             "</div>" +
           "</div>" +
           '<h1 class="h1" style="margin-top:14px">Enter owner PIN</h1>' +
-          '<p class="sub" style="margin-top:3px">Four digits. Dispatch, drivers and payouts stay locked until the PIN is right.</p>' +
+          '<p class="sub" style="margin-top:3px">Type four digits or use the keypad. The PIN checks automatically.</p>' +
 
           '<div class="pin" style="margin-top:14px">' +
             [0, 1, 2, 3]
@@ -973,6 +973,17 @@
 
   /* ---------------- Events ---------------- */
 
+  function enterPinDigit(digit) {
+    if (!/^\d$/.test(String(digit)) || pin.length >= 4 || KF.adminState().locked) return;
+    pin += String(digit);
+    pinError = "";
+    if (pin.length === 4) {
+      submitPin();
+      return;
+    }
+    renderLock();
+  }
+
   function submitPin() {
     if (pin.length !== 4) return;
     suppressRender = true;
@@ -1001,6 +1012,32 @@
       : "Incorrect PIN. " + result.attemptsLeft + " attempt" + (result.attemptsLeft === 1 ? "" : "s") + " left before a 5 minute lock.";
     renderLock();
   }
+
+  document.addEventListener("keydown", function (event) {
+    if (unlocked || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target.closest && event.target.closest("input, textarea, select, [contenteditable='true']")) return;
+
+    if (/^\d$/.test(event.key)) {
+      event.preventDefault();
+      enterPinDigit(event.key);
+      return;
+    }
+
+    if (event.key === "Backspace") {
+      event.preventDefault();
+      if (pin.length && !KF.adminState().locked) {
+        pin = pin.slice(0, -1);
+        pinError = "";
+        renderLock();
+      }
+      return;
+    }
+
+    if (event.key === "Enter" && pin.length === 4 && !KF.adminState().locked) {
+      event.preventDefault();
+      submitPin();
+    }
+  });
 
   document.addEventListener("click", function (event) {
     var nav = event.target.closest("[data-nav]");
@@ -1092,10 +1129,7 @@
     }
 
     if (name === "pin-digit") {
-      if (pin.length >= 4 || KF.adminState().locked) return;
-      pin += action.getAttribute("data-digit");
-      pinError = "";
-      renderLock();
+      enterPinDigit(action.getAttribute("data-digit"));
       return;
     }
 

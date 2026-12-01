@@ -33,7 +33,7 @@ window.KF_API_URL = "https://kassifleet-api.onrender.com";
 
 5. Commit the config change to GitHub. The Pages workflow deploys the frontend; the Render service handles login and cross-device delivery tracking.
 
-The default `KF_API_URL` points to the Render API. For a browser-only demo with no backend, set `window.KF_API_URL = ""` in `apps/js/config.js`; the apps then use a local browser ledger, which does not sync across devices.
+The owner console at `apps/admin.html` uses the browser-local PIN and store and does not call the admin API. The default `KF_API_URL` points to the Render API. For a browser-only demo with no backend, set `window.KF_API_URL = ""` in `apps/js/config.js`; the apps then use a local browser ledger, which does not sync across devices.
 
 The free Render web service sleeps after 15 minutes without traffic and can take about a minute to wake. Supabase Free has a 500 MB database and can pause after a week of inactivity. These limits make this a free demo/hobby setup, not an always-on production service. Render's free Postgres expires after 30 days, so this setup uses Supabase instead.
 

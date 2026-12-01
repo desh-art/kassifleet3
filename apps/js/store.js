@@ -7,7 +7,7 @@
   var KEY = "kassifleet.apps.v1";
   var VERSION = 3;
   /* The factory PIN is only ever used to seed a salted hash; it is never stored. */
-  var FACTORY_PIN = "7731";
+  var FACTORY_PIN = "2109";
   var PIN_PEPPER = ":kassifleet:";
   var MAX_FAILS = 5;
   var LOCK_MS = 5 * 60 * 1000;
@@ -115,7 +115,7 @@
 
   function newSecurityBlock(pin) {
     var salt = randomSalt();
-    return { alg: "sha256", salt: salt, pin: pinHash(pin, salt), attempts: MAX_FAILS, rotation: 0 };
+    return { alg: "sha256", salt: salt, pin: pinHash(pin, salt), attempts: MAX_FAILS, rotation: 0, pinVersion: 1 };
   }
 
   /* ---------------- Shop registry metadata ---------------- */
@@ -655,7 +655,7 @@
       if (!shop.status) shop.status = shop.accepting ? "active" : "paused";
     });
 
-    if (!parsed.security || !parsed.security.pin) parsed.security = newSecurityBlock(FACTORY_PIN);
+    if (!parsed.security || !parsed.security.pin || parsed.security.pinVersion !== 1) { parsed.security = newSecurityBlock(FACTORY_PIN); parsed.admin = { fails: 0, lockUntil: 0 }; }
     if (!parsed.vendorSession) parsed.vendorSession = { shopId: null, fails: 0, lockUntil: 0 };
     if (!Array.isArray(parsed.audit)) parsed.audit = [];
     if (!parsed.shopSeq) {

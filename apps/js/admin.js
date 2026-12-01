@@ -977,10 +977,6 @@
     if (!/^\d$/.test(String(digit)) || pin.length >= 4 || KF.adminState().locked) return;
     pin += String(digit);
     pinError = "";
-    if (pin.length === 4) {
-      submitPin();
-      return;
-    }
     renderLock();
   }
 

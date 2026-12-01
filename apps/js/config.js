@@ -1,1 +1,2 @@
-window.KF_API_URL = window.KF_API_URL || ""; // Set to your hosted backend URL for GitHub Pages.
+// Render-hosted Kassi Fleet API.
+window.KF_API_URL = window.KF_API_URL || "https://kassifleet-api.onrender.com";

@@ -8,7 +8,7 @@
   var esc = UI.escape;
   var localOrigin = location.protocol === "file:" ? "http://127.0.0.1:3000" :
     /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : "";
-  var API = String(window.KF_API_URL || localOrigin).replace(/\/+$/, "");
+  var API = location.protocol === "file:" ? "" : String(window.KF_API_URL || localOrigin).replace(/\/+$/, "");
   var SESSION_KEY = "kf.driver.session";
 
   var header = document.getElementById("header");
@@ -29,6 +29,12 @@
   var currentDestination = "";
   var driverSession = null;
   var authMode = "login";
+
+  function unavailableServiceMessage() {
+    return /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+      ? "Could not reach the local backend. Start the Kassi Fleet backend and try again."
+      : "Could not reach Kassi Fleet's online service. Check your connection and try again shortly.";
+  }
 
   function renderLogin(message) {
     header.innerHTML =
@@ -65,7 +71,17 @@
     render();
   }
 
+  function openBrowserLedger() {
+    var driver = KF.myDriver();
+    driverSession = {
+      local: true,
+      user: { role: "driver", name: driver.name, email: driver.email || "" }
+    };
+    render();
+  }
+
   async function restoreSession() {
+    if (!API) return openBrowserLedger();
     var saved;
     try {
       saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
@@ -73,7 +89,6 @@
       saved = null;
     }
     if (!saved || !saved.accessToken || !saved.user) return renderLogin("");
-    if (!API) return renderLogin("Driver login needs the deployed backend URL. Set KF_API_URL in apps/js/config.js.");
 
     try {
       var response = await fetch(API + "/api04/dispatch/my-deliveries", {
@@ -84,7 +99,7 @@
     } catch (error) {
       sessionStorage.removeItem(SESSION_KEY);
       driverSession = null;
-      renderLogin(error.message || "Could not reach the server. Start the Kassi Fleet backend and try again.");
+      renderLogin(error.message === "Failed to fetch" ? unavailableServiceMessage() : error.message);
     }
   }
 
@@ -336,7 +351,7 @@
             '<div style="min-width:0"><div class="h2">Active route</div>' +
             '<div class="meta num">' + (remoteActiveOrder ? remoteActiveOrder.localOrderId : activeOrder() ? activeOrder().id : "No order") + "</div></div>" +
           "</div>" +
-            '<button class="icon-btn" data-action="logout" aria-label="Sign out"><i class="ph ph-sign-out"></i></button>' +
+            (driverSession.local ? "" : '<button class="icon-btn" data-action="logout" aria-label="Sign out"><i class="ph ph-sign-out"></i></button>') +
           '<a class="icon-btn" href="./index.html" aria-label="All Kassifleet apps"><i class="ph ph-squares-four"></i></a>' +
         "</div>";
       return;
@@ -351,8 +366,8 @@
         '<div style="display:flex;align-items:center;gap:9px;flex:0 0 auto">' +
           '<span class="meta" style="font-weight:600">' + (online ? "Online" : "Offline") + "</span>" +
           '<button class="switch" role="switch" aria-checked="' + online + '" data-action="online" aria-label="Go online for pickups"></button>' +
-          '<span class="avatar" aria-label="' + esc(driverSession.user.email) + '">' + esc(UI.initials(driver.name)) + "</span>" +
-          '<button class="icon-btn" data-action="logout" aria-label="Sign out"><i class="ph ph-sign-out"></i></button>' +
+          '<span class="avatar" aria-label="' + esc(driverSession.user.email || driver.name) + '">' + esc(UI.initials(driver.name)) + "</span>" +
+          (driverSession.local ? "" : '<button class="icon-btn" data-action="logout" aria-label="Sign out"><i class="ph ph-sign-out"></i></button>') +
         "</div>" +
       "</div>";
   }
@@ -477,6 +492,10 @@
   function renderRemoteOrderList() {
     var host = document.getElementById("remoteOrders");
     if (!host) return;
+    if (!API) {
+      host.innerHTML = "";
+      return;
+    }
     if (remoteActiveOrder) {
       host.innerHTML = '<div class="active-card"><div class="h3">Online delivery</div>' +
         '<div class="meta" style="margin-top:4px">' + esc(remoteActiveOrder.shopName) + " · " + esc(remoteActiveOrder.localOrderId) +
@@ -766,7 +785,7 @@
           return '<div class="row"><span class="qty-badge">' + Number(item.qty || item.quantity || 1) + "</span>" +
             '<span class="row__body"><span class="row__title">' + esc(item.name) + "</span></span></div>";
         }).join("") +
-      "</div></div><div style="height:18px"></div>";
+      '</div></div><div style="height:18px"></div>';
 
     bottom.innerHTML = '<div class="footbar"><button class="btn btn--primary btn--lg btn--block" data-action="remote-advance">' +
       (order.status === "claimed" ? "Confirm pickup" : "Mark delivered") + "</button></div>";
@@ -806,6 +825,7 @@
       return;
     }
     var body = Object.fromEntries(new FormData(event.target));
+    if (authMode === "register") body.role = "driver";
     var endpoint = authMode === "register" ? "/api01/auth/register" : "/api01/auth/login";
 
     try {
@@ -819,9 +839,7 @@
       if (!result.user || result.user.role !== "driver") throw new Error("Driver account required.");
       await activateSession({ accessToken: result.accessToken, user: result.user });
     } catch (error) {
-      renderLogin(error.message === "Failed to fetch"
-        ? "Could not reach the server. Start the Kassi Fleet backend and try again."
-        : error.message);
+      renderLogin(error.message === "Failed to fetch" ? unavailableServiceMessage() : error.message);
     }
   });
 

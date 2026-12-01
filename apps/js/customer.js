@@ -8,7 +8,7 @@
   var esc = UI.escape;
   var localOrigin = location.protocol === "file:" ? "http://127.0.0.1:3000" :
     /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : "";
-  var API = String(window.KF_API_URL || localOrigin).replace(/\/+$/, "");
+  var API = location.protocol === "file:" ? "" : String(window.KF_API_URL || localOrigin).replace(/\/+$/, "");
   var SESSION_KEY = "kf.customer.session";
 
   var header = document.getElementById("header");
@@ -20,6 +20,12 @@
   var remoteTrackingPoller = null;
   var remoteTrackingData = null;
   var remoteOrders = [];
+
+  function unavailableServiceMessage() {
+    return /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+      ? "Could not reach the local backend. Start the Kassi Fleet backend and try again."
+      : "Could not reach Kassi Fleet's online service. Check your connection and try again shortly.";
+  }
 
   function renderAuth(message) {
     header.className = "app-header";
@@ -57,7 +63,17 @@
     render();
   }
 
+  function openBrowserLedger() {
+    var customer = KF.get().customer;
+    customerSession = {
+      local: true,
+      user: { role: "customer", name: customer.name || "Customer", email: customer.email || "" }
+    };
+    render();
+  }
+
   async function restoreSession() {
+    if (!API) return openBrowserLedger();
     var saved;
     try {
       saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
@@ -65,7 +81,6 @@
       saved = null;
     }
     if (!saved || !saved.accessToken || !saved.user) return renderAuth("");
-    if (!API) return renderAuth("Customer login needs the deployed backend URL. Set KF_API_URL in apps/js/config.js.");
 
     try {
       var response = await fetch(API + "/api02/menu", {
@@ -76,7 +91,7 @@
     } catch (error) {
       sessionStorage.removeItem(SESSION_KEY);
       customerSession = null;
-      renderAuth(error.message || "Could not reach the server. Start the Kassi Fleet backend and try again.");
+      renderAuth(error.message === "Failed to fetch" ? unavailableServiceMessage() : error.message);
     }
   }
 
@@ -1312,7 +1327,7 @@
 
       '<div class="pad section-gap">' +
         '<button class="btn btn--quiet btn--block" data-action="reset">Reset local data</button>' +
-        '<button class="btn btn--quiet btn--block" data-action="logout" style="margin-top:8px">Sign out</button>' +
+        (customerSession.local ? "" : '<button class="btn btn--quiet btn--block" data-action="logout" style="margin-top:8px">Sign out</button>') +
         '<div class="list-note" style="padding:10px 0 0">Shops and orders are stored in your browser so the four apps can share them.</div>' +
       "</div>" +
       '<div style="height:16px"></div>';
@@ -1431,7 +1446,7 @@
       activateSession({ accessToken: result.accessToken, user: result.user });
     } catch (error) {
       renderAuth(error.message === "Failed to fetch"
-        ? "Could not reach the server. Start the Kassi Fleet backend and try again."
+        ? unavailableServiceMessage()
         : error.message);
     }
   });
@@ -1632,6 +1647,7 @@
       KF.clearBasket();
       authMode = "login";
       location.hash = "#/home";
+      if (!API) return openBrowserLedger();
       renderAuth("You have signed out.");
       return;
     }

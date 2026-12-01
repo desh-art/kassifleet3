@@ -87,16 +87,22 @@ function sendJson(res, status, value) {
 async function supabaseRequest(endpoint, options) {
   if (!SUPABASE_ENABLED) throw httpError(503, "Hosted database is not configured.");
   const opts = options || {};
-  const response = await fetch(SUPABASE_URL + "/rest/v1/" + endpoint, {
-    method: opts.method || "GET",
-    headers: {
-      apikey: SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY,
-      "Content-Type": "application/json",
-      Prefer: opts.prefer || "return=representation"
-    },
-    body: opts.body ? JSON.stringify(opts.body) : undefined
-  });
+  let response;
+  try {
+    response = await fetch(SUPABASE_URL + "/rest/v1/" + endpoint, {
+      method: opts.method || "GET",
+      headers: {
+        apikey: SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY,
+        "Content-Type": "application/json",
+        Prefer: opts.prefer || "return=representation"
+      },
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    });
+  } catch (error) {
+    console.error("Could not reach Supabase:", error.message);
+    throw httpError(503, "The hosted database could not be reached.");
+  }
   const text = await response.text();
   if (!response.ok) {
     console.error("Supabase request failed:", response.status, text.slice(0, 500));
@@ -710,7 +716,7 @@ const server = http.createServer(async (req, res) => {
 seedConfiguredAccounts().then(() => {
   server.listen(PORT, HOST, () => {
     console.log(`Kassi Fleet backend is running at http://${HOST}:${PORT}`);
-    console.log(`Open the driver portal at http://${HOST}:${PORT}/driver.index.html`);
+    console.log(`Open the driver portal at http://${HOST}:${PORT}/apps/driver.html`);
   });
 }).catch(error => {
   console.error("Could not initialize the Kassi Fleet backend.", error);

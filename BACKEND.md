@@ -10,22 +10,30 @@ Install Node.js 18 or newer, open PowerShell in this folder, then run:
 npm start
 ```
 
-Open `http://127.0.0.1:3000/apps/index.html` for the four-app hub. Use the server URL instead of opening the HTML files directly.
+Open `http://127.0.0.1:3000/apps/index.html` for the four-app hub. Opening the driver HTML directly uses its local demo ledger; account sign-in and cross-device tracking need the hosted API.
 
 Customers and drivers can register with their name, email, and password. Registration stores an email address but does not send a verification message; sending email requires an SMTP provider and credentials.
+
+## GitHub Pages frontend
+
+The repository's existing Pages deployment publishes the site from `main`; pushing changes to that branch updates the four apps. The customer, vendor, driver, and owner apps are under `apps/`.
+
+GitHub Pages only hosts static files. Driver accounts and delivery tracking use the Render API configured in `apps/js/config.js`; the API must be deployed and its `KF_ALLOWED_ORIGIN` must include your GitHub Pages origin (the default is `https://desh-art.github.io`).
 
 ## Free Render + Supabase setup
 
 1. Create a Supabase free project and run `supabase-schema.sql` in its SQL Editor.
 2. Copy the Supabase project URL and `service_role` key from Project Settings. Keep the key private.
 3. In Render, create a Blueprint from this repository and use `render.yaml`. Enter `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` when prompted. Render generates `KF_TOKEN_SECRET` automatically.
-4. After Render deploys `kassifleet-api`, copy its HTTPS URL into `apps/js/config.js`:
+4. After Render deploys `kassifleet-api`, set its HTTPS URL in `apps/js/config.js` if it differs from the configured default:
 
 ```js
 window.KF_API_URL = "https://kassifleet-api.onrender.com";
 ```
 
-5. Commit that config change to GitHub. GitHub Pages serves the app; the Render service handles login and cross-device delivery tracking.
+5. Commit the config change to GitHub. The Pages workflow deploys the frontend; the Render service handles login and cross-device delivery tracking.
+
+The default `KF_API_URL` points to the Render API. For a browser-only demo with no backend, set `window.KF_API_URL = ""` in `apps/js/config.js`; the apps then use a local browser ledger, which does not sync across devices.
 
 The free Render web service sleeps after 15 minutes without traffic and can take about a minute to wake. Supabase Free has a 500 MB database and can pause after a week of inactivity. These limits make this a free demo/hobby setup, not an always-on production service. Render's free Postgres expires after 30 days, so this setup uses Supabase instead.
 

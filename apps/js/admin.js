@@ -383,6 +383,14 @@
       .sort(function (a, b) {
         return new Date(a.promisedAt) - new Date(b.promisedAt);
       });
+    var pastOrders = KF.get().orders
+      .filter(function (order) {
+        return order.status === "delivered" || order.status === "cancelled";
+      })
+      .slice()
+      .sort(function (a, b) {
+        return new Date(b.promisedAt) - new Date(a.promisedAt);
+      });
 
     main.innerHTML =
       '<div class="pad section-gap">' +
@@ -395,6 +403,16 @@
           : '<div class="card"><div class="empty"><i class="ph ph-receipt"></i><div class="empty__title">No open orders</div></div></div>') +
       "</div>" +
       '<div class="list-note">Sorted by promised time, soonest first.</div>' +
+      '<div class="pad section-gap">' +
+        '<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px">' +
+          '<h2 class="h2">Past orders</h2>' +
+          '<span class="meta num">' + pastOrders.length + " orders</span>" +
+        "</div>" +
+        (pastOrders.length
+          ? '<div class="list">' + pastOrders.map(orderRow).join("") + "</div>"
+          : '<div class="card"><div class="empty"><i class="ph ph-receipt"></i><div class="empty__title">No past orders</div></div></div>') +
+      "</div>" +
+      '<div class="list-note">Delivered and cancelled orders, newest first.</div>' +
       '<div style="height:18px"></div>';
   }
 

@@ -37,7 +37,7 @@
 
   function route() {
     var raw = location.hash.replace(/^#\/?/, "");
-    return raw || "fleet";
+    return !raw || raw === "tracking" ? "fleet" : raw;
   }
 
   function go(hash) {
@@ -116,7 +116,7 @@
       '<div class="notice notice--info"><i class="ph ph-shield-check"></i><span>' +
       (admin.fails
         ? admin.fails + " failed attempt" + (admin.fails === 1 ? "" : "s") + ". " + left + " left before a 5 minute lock."
-        : "Only the owner account can unlock this console.") +
+        : "Enter your 4-digit owner PIN. No email or password is required.") +
       "</span></div>"
     );
   }
@@ -142,7 +142,7 @@
   function renderLock() {
     stopTicker();
     var admin = KF.adminState();
-    var owner = "owner@kassifleet.co.za";
+    var owner = "PIN-only access";
 
     header.className = "app-header";
     header.innerHTML =
@@ -190,7 +190,7 @@
         "</div>" +
 
         '<div class="list-note" style="text-align:center;padding:12px 6px">' +
-          "A recovery key resets the PIN. <a href=\"./index.html\" style=\"text-decoration:underline\">All apps</a>" +
+          "Your PIN is stored on this device. <a href=\"./index.html\" style=\"text-decoration:underline\">All apps</a>" +
         "</div>" +
       "</div>";
 

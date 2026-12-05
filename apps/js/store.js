@@ -115,7 +115,7 @@
 
   function newSecurityBlock(pin) {
     var salt = randomSalt();
-    return { alg: "sha256", salt: salt, pin: pinHash(pin, salt), attempts: MAX_FAILS, rotation: 0, pinVersion: 2 };
+    return { alg: "sha256", salt: salt, pin: pinHash(pin, salt), attempts: MAX_FAILS, rotation: 0, pinVersion: 3 };
   }
 
   /* ---------------- Shop registry metadata ---------------- */
@@ -655,7 +655,7 @@
       if (!shop.status) shop.status = shop.accepting ? "active" : "paused";
     });
 
-    if (!parsed.security || !parsed.security.pin || parsed.security.pinVersion !== 2) { parsed.security = newSecurityBlock(FACTORY_PIN); parsed.admin = { fails: 0, lockUntil: 0 }; }
+    if (!parsed.security || !parsed.security.pin || parsed.security.pinVersion !== 3) { parsed.security = newSecurityBlock(FACTORY_PIN); parsed.admin = { fails: 0, lockUntil: 0 }; }
     if (!parsed.vendorSession) parsed.vendorSession = { shopId: null, fails: 0, lockUntil: 0 };
     if (!Array.isArray(parsed.audit)) parsed.audit = [];
     if (!parsed.shopSeq) {

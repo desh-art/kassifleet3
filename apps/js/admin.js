@@ -164,7 +164,7 @@
             "</div>" +
           "</div>" +
           '<h1 class="h1" style="margin-top:14px">Enter owner PIN</h1>' +
-          '<p class="sub" style="margin-top:3px">Type four digits or use the keypad. The PIN checks automatically.</p>' +
+          '<p class="sub" style="margin-top:3px">Enter four digits, then click Unlock console.</p>' +
 
           '<div class="pin" style="margin-top:14px">' +
             [0, 1, 2, 3]
